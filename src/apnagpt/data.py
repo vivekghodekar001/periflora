@@ -4,6 +4,8 @@ from pathlib import Path
 
 import numpy as np
 
+from apnagpt.bpe import BPETokenizer
+
 
 class CharTokenizer:
     def __init__(self, text: str):
@@ -22,9 +24,9 @@ class CharTokenizer:
         return "".join(self.itos[int(i)] for i in ids)
 
 
-def load_corpus(path: str | Path) -> tuple[str, CharTokenizer, np.ndarray, np.ndarray]:
+def load_corpus(path: str | Path) -> tuple[str, BPETokenizer, np.ndarray, np.ndarray]:
     text = Path(path).read_text(encoding="utf-8")
-    tok = CharTokenizer(text)
+    tok = BPETokenizer.train(text, vocab_size=512)
     data = np.array(tok.encode(text), dtype=np.int64)
     split = int(0.9 * len(data))
     return text, tok, data[:split], data[split:]
