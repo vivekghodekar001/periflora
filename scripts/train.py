@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from apnagpt.data import get_batch, load_corpus
+from apnagpt.model import GPT, GPTConfig
+
+ROOT = Path(__file__).resolve().parents[1]
+STEPS = 1500
+BATCH = 32
+
+
+def evaluate(model: GPT, data: np.ndarray, cfg: GPTConfig, rng: np.random.Generator, batches: int = 20) -> float:
+    model.eval()
+    losses = []
+    with torch.no_grad():
+        for _ in range(batches):
+            x, y = get_batch(data, BATCH, cfg.block_size, rng)
+            _, loss = model(torch.tensor(x), torch.tensor(y))
+            losses.append(float(loss.item()))
+    model.train()
+    return float(np.mean(losses))
+
+
+def main() -> None:
+    torch.manual_seed(42)
+    text, tok, train_data, val_data = load_corpus(ROOT / "data" / "input.txt")
+    cfg = GPTConfig(vocab_size=tok.vocab_size)
+    model = GPT(cfg)
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=0.01)
+    rng = np.random.default_rng(42)
+
+    for step in range(STEPS + 1):
+        x, y = get_batch(train_data, BATCH, cfg.block_size, rng)
+        _, loss = model(torch.tensor(x), torch.tensor(y))
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+        if step % 250 == 0:
+            print(f"step {step} train_loss {float(loss.item()):.4f}")
+
+    val_loss = evaluate(model, val_data, cfg, rng)
+    model.eval()
+    prompt = torch.tensor([tok.encode("ROMEO:\n")], dtype=torch.long)
+    sample = tok.decode(model.generate(prompt, 180)[0].tolist())
+    metrics = {
+        "corpus_chars": len(text),
+        "vocab_size": tok.vocab_size,
+        "steps": STEPS,
+        "parameters": sum(p.numel() for p in model.parameters()),
+        "val_loss": round(val_loss, 4),
+        "val_perplexity": round(math.exp(val_loss), 4),
+        "sample": sample,
+    }
+    (ROOT / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    state = {k: np.round(v.detach().cpu().numpy(), 6).tolist() for k, v in model.state_dict().items() if not k.endswith("mask")}
+    export = {"config": cfg.__dict__, "chars": tok.chars, "state": state, "metrics": metrics}
+    (ROOT / "model.json").write_text(json.dumps(export), encoding="utf-8")
+    print(json.dumps({k: metrics[k] for k in ["parameters", "val_loss", "val_perplexity"]}, indent=2))
+    print(sample[:400])
+
+
+if __name__ == "__main__":
+    main()
