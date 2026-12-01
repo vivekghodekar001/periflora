@@ -26,3 +26,12 @@ def test_model_forward_and_loss():
     logits, loss = model(x, x)
     assert logits.shape == (2, 8, 20)
     assert float(loss.item()) > 0
+
+
+def test_bpe_roundtrip():
+    from apnagpt.bpe import BPETokenizer
+
+    tok = BPETokenizer.train("hello hello world\nhello there world\n" * 20, vocab_size=80)
+    ids = tok.encode("hello world")
+    assert tok.decode(ids) == "hello world"
+    assert tok.vocab_size <= 80
