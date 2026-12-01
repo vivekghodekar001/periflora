@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ApnaGPT — GPT from scratch</title>
+<meta name="description" content="A character-level GPT built from scratch with PyTorch, exported to run in the browser.">
+<style>
+body{font-family:Inter,system-ui,sans-serif;background:#070b12;color:#eef4ff;margin:0;padding:32px}main{max-width:980px;margin:auto}.card{background:#101827;border:1px solid #263650;border-radius:24px;padding:24px;margin:18px 0}textarea,input{width:100%;box-sizing:border-box;background:#0b1220;color:#eef4ff;border:1px solid #2b3d5c;border-radius:14px;padding:12px}button{background:#7dd3fc;color:#04101f;border:0;border-radius:999px;padding:12px 20px;font-weight:800;cursor:pointer}pre{white-space:pre-wrap;background:#05080f;border-radius:16px;padding:16px;min-height:180px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.grid{grid-template-columns:1fr}}small{color:#9fb3cc}
+</style>
+</head>
+<body>
+<main>
+<h1>ApnaGPT</h1>
+<p>A GPT built from scratch — attention, residuals, training, perplexity, and generation. Guide path: Andrej Karpathy.</p>
+<section class="card">
+<label>Prompt</label>
+<textarea id="prompt" rows="4">ROMEO:
+</textarea>
+<div class="grid">
+<label>Temperature <input id="temp" type="number" step="0.1" min="0.1" max="2" value="0.8"></label>
+<label>Characters <input id="len" type="number" min="20" max="400" value="180"></label>
+</div>
+<p><button type="button" id="go">Generate</button></p>
+<small id="status">Loading model…</small>
+<pre id="out"></pre>
+</section>
+<section class="card"><h2>Measured training</h2><div id="metrics">Loading…</div></section>
+</main>
+<script>
+let M=null;
+const $=id=>document.getElementById(id);
+function linear(x,w,b){return x.map(row=>w.map((wr,j)=>{let s=b?b[j]:0;for(let i=0;i<row.length;i++)s+=row[i]*wr[i];return s;}));}
+function add(a,b){return a.map((r,i)=>r.map((v,j)=>v+b[i][j]));}
+function ln(x,w,b){return x.map(r=>{let m=r.reduce((a,v)=>a+v,0)/r.length;let v=r.reduce((a,z)=>a+(z-m)*(z-m),0)/r.length;let d=Math.sqrt(v+1e-5);return r.map((z,i)=>((z-m)/d)*w[i]+b[i]);});}
+function gelu(x){return x.map(r=>r.map(v=>0.5*v*(1+Math.tanh(Math.sqrt(2/Math.PI)*(v+0.044715*v*v*v)))));}
+function softmax(r){let m=Math.max(...r);let e=r.map(v=>Math.exp(v-m));let s=e.reduce((a,v)=>a+v,0);return e.map(v=>v/s);}
+function attn(x,p,cfg){
+ const T=x.length,C=cfg.n_embd,H=cfg.n_head,HS=C/H;
+ let qkv=linear(x,p.qkv.weight,p.qkv.bias);
+ let heads=[];
+ for(let h=0;h<H;h++){
+  let out=[];
+  for(let t=0;t<T;t++){
+   let scores=[];
+   for(let s=0;s<=t;s++){
+    let dot=0;for(let i=0;i<HS;i++)dot+=qkv[t][h*HS+i]*qkv[s][C+h*HS+i];
+    scores.push(dot/Math.sqrt(HS));
+   }
+   let pr=softmax(scores);let row=new Array(HS).fill(0);
+   for(let s=0;s<=t;s++)for(let i=0;i<HS;i++)row[i]+=pr[s]*qkv[s][2*C+h*HS+i];
+   out.push(row);
+  }
+  heads.push(out);
+ }
+ let y=[];for(let t=0;t<T;t++){let row=[];for(let h=0;h<H;h++)row=row.concat(heads[h][t]);y.push(row);}
+ return linear(y,p.proj.weight,p.proj.bias);
+}
+function forward(ids){
+ const cfg=M.config,S=M.state;
+ let x=ids.map((id,t)=>S['tok_emb.weight'][id].map((v,i)=>v+S['pos_emb.weight'][t][i]));
+ for(let l=0;l<cfg.n_layer;l++){
+  let p={qkv:{weight:S[`blocks.${l}.attn.qkv.weight`],bias:S[`blocks.${l}.attn.qkv.bias`]},proj:{weight:S[`blocks.${l}.attn.proj.weight`],bias:S[`blocks.${l}.attn.proj.bias`]}};
+  x=add(x,attn(ln(x,S[`blocks.${l}.ln1.weight`],S[`blocks.${l}.ln1.bias`]),p,cfg));
+  let h=ln(x,S[`blocks.${l}.ln2.weight`],S[`blocks.${l}.ln2.bias`]);
+  h=linear(gelu(linear(h,S[`blocks.${l}.mlp.fc.weight`],S[`blocks.${l}.mlp.fc.bias`])),S[`blocks.${l}.mlp.proj.weight`],S[`blocks.${l}.mlp.proj.bias`]);
+  x=add(x,h);
+ }
+ let logits=linear(ln(x,S['ln_f.weight'],S['ln_f.bias']),S['lm_head.weight'],S['lm_head.bias']);
+ return logits[logits.length-1];
+}
+function sample(logits,temp){
+ let p=softmax(logits.map(v=>v/temp));let r=Math.random(),a=0;
+ for(let i=0;i<p.length;i++){a+=p[i];if(r<=a)return i;}
+ return p.length-1;
+}
+async function load(){
+ M=await (await fetch('model.json')).json();
+ $('status').textContent='Model loaded. Enter a prompt and generate.';
+ $('metrics').innerHTML=`Parameters: <b>${M.metrics.parameters.toLocaleString()}</b> · Validation perplexity: <b>${M.metrics.val_perplexity}</b> · Corpus: <b>${M.metrics.corpus_chars.toLocaleString()} chars</b>`;
+}
+$('go').onclick=()=>{
+ if(!M)return;
+ let stoi={};M.chars.forEach((c,i)=>stoi[c]=i);
+ let ids=[...$('prompt').value].map(c=>stoi[c]).filter(v=>v!==undefined);
+ if(!ids.length)ids=[0];
+ let n=Math.min(400,Math.max(20,parseInt($('len').value)||180));
+ let temp=Math.max(.1,parseFloat($('temp').value)||.8);
+ for(let i=0;i<n;i++)ids.push(sample(forward(ids.slice(-M.config.block_size)),temp));
+ $('out').textContent=ids.map(i=>M.chars[i]).join('');
+};
+load();
+</script>
+</body>
+</html>

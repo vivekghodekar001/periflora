@@ -1,0 +1,9 @@
+{
+  "corpus_chars": 1115394,
+  "vocab_size": 65,
+  "steps": 1500,
+  "parameters": 110529,
+  "val_loss": 1.9729,
+  "val_perplexity": 7.1916,
+  "sample": "ROMEO:\nTha make there not more hen upost we so not cone have your here reaw I pose uppeaking and ce the him to betye and string of thee poiill have will stager apy and did not let\nThing o"
+}
