@@ -14,7 +14,7 @@ from apnagpt.data import get_batch, load_corpus
 from apnagpt.model import GPT, GPTConfig
 
 ROOT = Path(__file__).resolve().parents[1]
-STEPS = 2000
+STEPS = 1500
 BATCH = 32
 
 
@@ -48,6 +48,7 @@ def main() -> None:
         start_step = int(state["step"])
         print(f"resumed from checkpoint step {start_step}")
 
+    history = []
     for step in range(start_step, STEPS + 1):
         x, y = get_batch(train_data, BATCH, cfg.block_size, rng)
         _, loss = model(torch.tensor(x), torch.tensor(y))
@@ -57,7 +58,9 @@ def main() -> None:
         opt.step()
         sched.step()
         if step % 250 == 0:
-            print(f"step {step} train_loss {float(loss.item()):.4f}")
+            vl = evaluate(model, val_data, cfg, rng, batches=10)
+            history.append({"step": step, "train_loss": round(float(loss.item()), 4), "val_loss": round(vl, 4)})
+            print(f"step {step} train_loss {float(loss.item()):.4f} val_loss {vl:.4f}")
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "step": step}, ckpt)
 
     val_loss = evaluate(model, val_data, cfg, rng)
@@ -72,6 +75,7 @@ def main() -> None:
         "val_loss": round(val_loss, 4),
         "val_perplexity": round(math.exp(val_loss), 4),
         "sample": sample,
+        "history": history,
     }
     (ROOT / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     state = {}
@@ -82,7 +86,7 @@ def main() -> None:
         scale = float(np.max(np.abs(arr)) / 127.0) if arr.size and np.max(np.abs(arr)) > 0 else 1.0
         q = np.clip(np.round(arr / scale), -127, 127).astype(np.int8)
         state[k] = {"shape": list(arr.shape), "scale": scale, "data": base64.b64encode(q.tobytes()).decode()}
-    export = {"config": cfg.__dict__, "chars": tok.chars, "quantized": True, "state": state, "metrics": metrics}
+    export = {"config": cfg.__dict__, "vocab": tok.vocab, "merges": [list(m) for m in tok.merges], "quantized": True, "state": state, "metrics": metrics}
     (ROOT / "model.json").write_text(json.dumps(export), encoding="utf-8")
     print(json.dumps({k: metrics[k] for k in ["parameters", "val_loss", "val_perplexity"]}, indent=2))
     print(sample[:400])
