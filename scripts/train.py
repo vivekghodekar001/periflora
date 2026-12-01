@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import math
 import sys
@@ -13,7 +14,7 @@ from apnagpt.data import get_batch, load_corpus
 from apnagpt.model import GPT, GPTConfig
 
 ROOT = Path(__file__).resolve().parents[1]
-STEPS = 1500
+STEPS = 2000
 BATCH = 32
 
 
@@ -35,17 +36,29 @@ def main() -> None:
     cfg = GPTConfig(vocab_size=tok.vocab_size)
     model = GPT(cfg)
     opt = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=0.01)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=3e-3, total_steps=STEPS + 1, pct_start=0.05)
     rng = np.random.default_rng(42)
+    start_step = 0
+    ckpt = ROOT / "ckpt.pt"
+    if ckpt.exists():
+        state = torch.load(ckpt, weights_only=False)
+        model.load_state_dict(state["model"])
+        opt.load_state_dict(state["opt"])
+        sched.load_state_dict(state["sched"])
+        start_step = int(state["step"])
+        print(f"resumed from checkpoint step {start_step}")
 
-    for step in range(STEPS + 1):
+    for step in range(start_step, STEPS + 1):
         x, y = get_batch(train_data, BATCH, cfg.block_size, rng)
         _, loss = model(torch.tensor(x), torch.tensor(y))
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
+        sched.step()
         if step % 250 == 0:
             print(f"step {step} train_loss {float(loss.item()):.4f}")
+            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "step": step}, ckpt)
 
     val_loss = evaluate(model, val_data, cfg, rng)
     model.eval()
@@ -61,8 +74,15 @@ def main() -> None:
         "sample": sample,
     }
     (ROOT / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
-    state = {k: np.round(v.detach().cpu().numpy(), 6).tolist() for k, v in model.state_dict().items() if not k.endswith("mask")}
-    export = {"config": cfg.__dict__, "chars": tok.chars, "state": state, "metrics": metrics}
+    state = {}
+    for k, v in model.state_dict().items():
+        if k.endswith("mask"):
+            continue
+        arr = v.detach().cpu().numpy().astype(np.float32)
+        scale = float(np.max(np.abs(arr)) / 127.0) if arr.size and np.max(np.abs(arr)) > 0 else 1.0
+        q = np.clip(np.round(arr / scale), -127, 127).astype(np.int8)
+        state[k] = {"shape": list(arr.shape), "scale": scale, "data": base64.b64encode(q.tobytes()).decode()}
+    export = {"config": cfg.__dict__, "chars": tok.chars, "quantized": True, "state": state, "metrics": metrics}
     (ROOT / "model.json").write_text(json.dumps(export), encoding="utf-8")
     print(json.dumps({k: metrics[k] for k in ["parameters", "val_loss", "val_perplexity"]}, indent=2))
     print(sample[:400])
