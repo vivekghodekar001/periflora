@@ -1,12 +1,12 @@
-# ApnaGPT
+# PERIFLORA
 
 A small GPT built from scratch, following Andrej Karpathy's nanoGPT / char-rnn teaching path.
 
-ApnaGPT is a character-level transformer language model implemented in PyTorch: token embeddings, learned positional embeddings, causal multi-head self-attention, residual blocks, layer norm, GELU MLPs, AdamW training, validation perplexity, and autoregressive generation.
+PERIFLORA is a character-level transformer language model implemented in PyTorch: token embeddings, learned positional embeddings, causal multi-head self-attention, residual blocks, layer norm, GELU MLPs, AdamW training, validation perplexity, and autoregressive generation.
 
 ## Why this project matters
 
-Most LLM demos hide the model behind an API. ApnaGPT exposes the full path:
+Most LLM demos hide the model behind an API. PERIFLORA exposes the full path:
 
 - build a character tokenizer from a real corpus
 - train a transformer with next-token prediction
@@ -33,7 +33,7 @@ Training writes:
 
 ## Browser demo
 
-Open `index.html` through a local server. Enter a prompt, choose temperature and length, and generate text with the exported ApnaGPT weights running in JavaScript.
+Open `index.html` through a local server. Enter a prompt, choose temperature and length, and generate text with the exported PERIFLORA weights running in JavaScript.
 
 ## Architecture
 
