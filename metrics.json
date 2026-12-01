@@ -1,9 +1,46 @@
 {
   "corpus_chars": 1115394,
-  "vocab_size": 65,
-  "steps": 2000,
-  "parameters": 826433,
-  "val_loss": 1.6414,
-  "val_perplexity": 5.1623,
-  "sample": "ROMEO:\nIt wish france seeks my love? We shall the paties\nAnd too many parting life on earth; see I say\nLeave was the take too fault by have death\nThe changer of the humon inter, all his f"
+  "vocab_size": 512,
+  "steps": 1500,
+  "parameters": 2001536,
+  "val_loss": 2.6203,
+  "val_perplexity": 13.7393,
+  "sample": "ROMEO:\nNay, my lord, my lord, my lord, by the sun,\nAnd we are been purpose of my life.\nO cry of mess the request of my death,\nSo scare to make his bar and heirs to service\nThe prettty of his false of our clozes on\nAblame to the title. What shall I cannot not preturn.\nAy, but I will believe the worst ",
+  "history": [
+    {
+      "step": 0,
+      "train_loss": 6.2565,
+      "val_loss": 5.8736
+    },
+    {
+      "step": 250,
+      "train_loss": 3.0514,
+      "val_loss": 3.3441
+    },
+    {
+      "step": 500,
+      "train_loss": 2.7655,
+      "val_loss": 3.0695
+    },
+    {
+      "step": 750,
+      "train_loss": 2.6015,
+      "val_loss": 2.813
+    },
+    {
+      "step": 1000,
+      "train_loss": 2.4391,
+      "val_loss": 2.6989
+    },
+    {
+      "step": 1250,
+      "train_loss": 2.387,
+      "val_loss": 2.624
+    },
+    {
+      "step": 1500,
+      "train_loss": 2.357,
+      "val_loss": 2.6228
+    }
+  ]
 }

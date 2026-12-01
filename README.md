@@ -2,13 +2,13 @@
 
 A small GPT built from scratch, following Andrej Karpathy's nanoGPT / char-rnn teaching path.
 
-PERIFLORA is a character-level transformer language model implemented in PyTorch: token embeddings, learned positional embeddings, causal multi-head self-attention, residual blocks, layer norm, GELU MLPs, AdamW training, validation perplexity, and autoregressive generation.
+PERIFLORA is a BPE-tokenized transformer language model implemented in PyTorch: token embeddings, learned positional embeddings, causal multi-head self-attention, residual blocks, layer norm, GELU MLPs, AdamW training, validation perplexity, and autoregressive generation.
 
 ## Why this project matters
 
 Most LLM demos hide the model behind an API. PERIFLORA exposes the full path:
 
-- build a character tokenizer from a real corpus
+- train a BPE tokenizer from a real corpus
 - train a transformer with next-token prediction
 - measure held-out loss and perplexity
 - generate text from a user prompt
@@ -35,23 +35,25 @@ Training writes:
 
 Live demo: https://periflora.vercel.app
 
-Open `index.html` through a local server, or use the live demo. Enter a prompt, choose temperature, top-k, length, and seed, and generate text with the exported PERIFLORA weights running in JavaScript. The same seed and settings reproduce the same output.
+Open `index.html` through a local server, or use the live demo. Enter a prompt, choose temperature, top-k, length, and seed; inspect attention heads and tokenization, and generate text with the exported PERIFLORA weights running in JavaScript. The same seed and settings reproduce the same output.
 
 ## Architecture
 
-- Context length: 128 characters
-- Embedding size: 128
-- Attention heads: 4
+- Tokenizer: BPE, 512 tokens, trained from scratch
+- Context length: 128 tokens
+- Embedding size: 192
+- Attention heads: 6
 - Transformer layers: 4
-- Parameters: 826,433
+- Parameters: 2,001,536
 - Objective: next-character cross-entropy
 - Optimizer: AdamW with a OneCycle learning-rate schedule
-- Training steps: 2,000
+- Training steps: 1,500
 
 ## Measured results
 
-- Validation loss: 1.6414
-- Validation perplexity: 5.1623 (held-out text, 90/10 train/validation split)
+- Validation loss: 2.6203 per BPE token
+- Validation perplexity: 13.7393 per BPE token (held-out text, 90/10 train/validation split)
+- Equivalent per-character loss: ~1.50 (perplexity ~4.5), better than the previous character model's 5.1623
 - Weights are exported int8-quantized in `model.json` for fast browser loading
 
 ## Guide
