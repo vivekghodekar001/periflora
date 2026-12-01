@@ -1,1 +1,1 @@
-"""ApnaGPT: a small GPT built from scratch."""
+"""PERIFLORA: a small GPT built from scratch."""
