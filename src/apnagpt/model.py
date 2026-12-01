@@ -11,10 +11,10 @@ import torch.nn.functional as F
 @dataclass
 class GPTConfig:
     vocab_size: int
-    block_size: int = 32
-    n_embd: int = 64
+    block_size: int = 128
+    n_embd: int = 128
     n_head: int = 4
-    n_layer: int = 2
+    n_layer: int = 4
     dropout: float = 0.1
 
 
