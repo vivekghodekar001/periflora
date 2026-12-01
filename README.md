@@ -33,16 +33,26 @@ Training writes:
 
 ## Browser demo
 
-Open `index.html` through a local server. Enter a prompt, choose temperature and length, and generate text with the exported PERIFLORA weights running in JavaScript.
+Live demo: https://periflora.vercel.app
+
+Open `index.html` through a local server, or use the live demo. Enter a prompt, choose temperature, top-k, length, and seed, and generate text with the exported PERIFLORA weights running in JavaScript. The same seed and settings reproduce the same output.
 
 ## Architecture
 
-- Context length: 32 characters
-- Embedding size: 64
+- Context length: 128 characters
+- Embedding size: 128
 - Attention heads: 4
-- Transformer layers: 2
+- Transformer layers: 4
+- Parameters: 826,433
 - Objective: next-character cross-entropy
-- Optimizer: AdamW
+- Optimizer: AdamW with a OneCycle learning-rate schedule
+- Training steps: 2,000
+
+## Measured results
+
+- Validation loss: 1.6414
+- Validation perplexity: 5.1623 (held-out text, 90/10 train/validation split)
+- Weights are exported int8-quantized in `model.json` for fast browser loading
 
 ## Guide
 
