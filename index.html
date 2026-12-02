@@ -134,69 +134,35 @@ function forward(ids){
 }
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function addMsg(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;return d}
-// --- Topic identification: map natural phrasing to the closest trained question ---
-const TOPICS=[
- {name:'Protein intake',q:'How much protein do I need to build muscle?',keys:['protein','grams of protein','protein intake','protein amount']},
- {name:'Protein foods',q:'What foods are high in protein?',keys:['protein foods','protein sources','vegetarian protein','high protein food','protein rich']},
- {name:'Weight loss',q:'How do I lose weight?',keys:['lose weight','weight loss','reduce belly','belly fat','lose fat','fat loss','become lean','reduce weight','weight reduce']},
- {name:'Muscle gain',q:'How do I gain muscle?',keys:['gain muscle','build muscle','muscle growth','muscle gain','increase muscle','bigger muscle']},
- {name:'Visible abs',q:'How do I get visible abs?',keys:['abs','six pack','six-pack']},
- {name:'Calorie deficit',q:'What is a calorie deficit?',keys:['calorie deficit','deficit']},
- {name:'Calorie surplus',q:'What is a calorie surplus?',keys:['calorie surplus','surplus','gain weight','weight gain','increase body weight']},
- {name:'Daily calories',q:'How many calories do I need?',keys:['how many calories','calories do i need','calories should i eat','maintenance calories','daily calories','calorie requirement']},
- {name:'Progressive overload',q:'What is progressive overload?',keys:['progressive overload','overload']},
- {name:'Training frequency',q:'How many days per week should I train?',keys:['days per week','how often','training frequency','workout days','how many days']},
- {name:'Rest between sets',q:'How long should I rest between sets?',keys:['rest between','rest time','break between','rest period']},
- {name:'Reps',q:'How many reps should I do?',keys:['how many reps','rep range','repetitions']},
- {name:'Sets per muscle',q:'How many sets per muscle per week?',keys:['how many sets','sets per','weekly volume','sets for']},
- {name:'Sleep',q:'How important is sleep for fitness?',keys:['sleep','rest and recovery','sleeping']},
- {name:'Water',q:'How much water should I drink?',keys:['water','hydration','drink water']},
- {name:'Pre-workout food',q:'What should I eat before a workout?',keys:['before workout','before gym','before training','pre workout','pre-workout']},
- {name:'Post-workout food',q:'What should I eat after a workout?',keys:['after workout','after gym','after training','post workout','post-workout']},
- {name:'Supplements',q:'Do I need supplements?',keys:['supplement','protein powder','whey']},
- {name:'Creatine',q:'Is creatine safe?',keys:['creatine']},
- {name:'Warm-up',q:'How do I warm up?',keys:['warm up','warmup','warm-up']},
- {name:'Soreness',q:'Why am I sore after training?',keys:['sore','soreness','muscles hurt','muscle pain']},
- {name:'Injury prevention',q:'How do I avoid injuries?',keys:['injury','injuries','avoid injury','train safely']},
- {name:'Cardio',q:'How much cardio should I do?',keys:['cardio','running endurance','endurance','stamina','run longer']},
- {name:'Walking',q:'Is walking good exercise?',keys:['walking','steps','walk']},
- {name:'Flexibility',q:'How do I improve flexibility?',keys:['flexibility','flexible','stretching','mobility']},
- {name:'Posture',q:'How do I improve my posture?',keys:['posture','rounded shoulders']},
- {name:'Home training',q:'How do I train at home without equipment?',keys:['at home','home workout','without equipment','no equipment']},
- {name:'Beginner plan',q:'How do I make a beginner workout plan?',keys:['beginner','starter','new to gym','start gym']},
- {name:'Push pull legs',q:'What is a push pull legs split?',keys:['push pull','ppl']},
- {name:'Consistency',q:'How do I stay consistent with fitness?',keys:['consistent','consistency','skip workouts','skipping','stay regular','motivation']},
- {name:'Progress tracking',q:'How do I track progress?',keys:['track progress','measure progress','progress']},
- {name:'Rest days',q:'What should I do on rest days?',keys:['rest day','rest days','recovery day']},
- {name:'Chest',q:'What is the best exercise for chest?',keys:['chest exercise','chest workout','bigger chest']},
- {name:'Back',q:'What is the best exercise for back?',keys:['back exercise','back workout','bigger back']},
- {name:'Legs',q:'What is the best exercise for legs?',keys:['leg exercise','leg workout','train legs','bigger legs']},
- {name:'Arms',q:'How do I build bigger arms?',keys:['bigger arms','arm workout','biceps workout','triceps workout']},
- {name:'BMI',q:'What is BMI?',keys:['bmi','body mass index']},
- {name:'Fiber',q:'What is fiber and why does it matter?',keys:['fiber','fibre']},
- {name:'Carbohydrates',q:'Are carbohydrates bad for weight loss?',keys:['carbohydrate','carbs']},
- {name:'Dietary fat',q:'How much fat should I eat?',keys:['how much fat','dietary fat','healthy fats']},
- {name:'Deload',q:'What is a deload week?',keys:['deload']},
- {name:'Overtraining',q:'What is overtraining?',keys:['overtraining','overtrained']},
- {name:'Mental health',q:'How does exercise help mental health?',keys:['mental health','stress','anxiety','mood']},
- {name:'VO2 max',q:'What is VO2 max?',keys:['vo2']},
- {name:'Sick training',q:'Should I train when sick?',keys:['sick','fever','ill']},
-];
+// --- General question understanding: semantic retrieval over trained topics ---
+const KNOWLEDGE=[{"q": "How much protein do I need to build muscle?", "x": "grams daily intake amount want need kg body weight"}, {"q": "How do I lose weight?", "x": "reduce belly fat lean slim dieting cut"}, {"q": "How do I gain muscle?", "x": "build grow bigger hypertrophy mass"}, {"q": "How many days per week should I train?", "x": ""}, {"q": "What is progressive overload?", "x": "increase weight gradually progress"}, {"q": "How long should I rest between sets?", "x": ""}, {"q": "Should I do cardio before or after weights?", "x": ""}, {"q": "How much water should I drink?", "x": ""}, {"q": "How important is sleep for fitness?", "x": ""}, {"q": "What should I eat before a workout?", "x": ""}, {"q": "What should I eat after a workout?", "x": ""}, {"q": "Do I need supplements?", "x": "whey powder vitamins"}, {"q": "Is creatine safe?", "x": "creatine daily monohydrate"}, {"q": "How do I warm up?", "x": ""}, {"q": "Why am I sore after training?", "x": "muscle pain doms hurt recovery"}, {"q": "How do I avoid injuries?", "x": "safe prevent hurt pain"}, {"q": "What is the best exercise for chest?", "x": ""}, {"q": "What is the best exercise for back?", "x": ""}, {"q": "What is the best exercise for legs?", "x": ""}, {"q": "How do I build bigger arms?", "x": ""}, {"q": "How do I get visible abs?", "x": "six pack belly stomach"}, {"q": "What is a calorie deficit?", "x": "lose fat cut eat less"}, {"q": "What is a calorie surplus?", "x": "gain weight bulk extra eat more"}, {"q": "How many calories do I need?", "x": "daily maintenance requirement eat total"}, {"q": "Is walking good exercise?", "x": ""}, {"q": "How much cardio should I do?", "x": "running endurance stamina aerobic"}, {"q": "What is BMI?", "x": ""}, {"q": "How do I improve flexibility?", "x": ""}, {"q": "What is the difference between strength and hypertrophy training?", "x": ""}, {"q": "How many reps should I do?", "x": ""}, {"q": "How many sets per muscle per week?", "x": ""}, {"q": "Should beginners train to failure?", "x": ""}, {"q": "What is a deload week?", "x": ""}, {"q": "How do I stay consistent with fitness?", "x": "motivation skip regular habit discipline"}, {"q": "What foods are high in protein?", "x": "sources vegetarian rich foods list paneer tofu lentils"}, {"q": "Are carbohydrates bad for weight loss?", "x": ""}, {"q": "How much fat should I eat?", "x": ""}, {"q": "What is fiber and why does it matter?", "x": ""}, {"q": "How do I improve my posture?", "x": "rounded shoulders back straight"}, {"q": "What should I do on rest days?", "x": ""}, {"q": "How fast can I build muscle?", "x": ""}, {"q": "Why is my weight not changing?", "x": ""}, {"q": "Is soreness a sign of a good workout?", "x": ""}, {"q": "How do I train at home without equipment?", "x": "home bodyweight no gym dumbbell"}, {"q": "What is the mind-muscle connection?", "x": ""}, {"q": "How do I breathe during lifting?", "x": ""}, {"q": "Should I stretch before lifting?", "x": ""}, {"q": "How do I choose a workout split?", "x": ""}, {"q": "What is overtraining?", "x": ""}, {"q": "How does exercise help mental health?", "x": ""}, {"q": "What is heart rate training?", "x": ""}, {"q": "How do I improve endurance?", "x": ""}, {"q": "What is VO2 max?", "x": ""}, {"q": "How much protein in eggs?", "x": ""}, {"q": "Is breakfast important?", "x": ""}, {"q": "How do I reduce belly fat?", "x": ""}, {"q": "What are compound exercises?", "x": ""}, {"q": "What are isolation exercises?", "x": ""}, {"q": "How do I make a beginner workout plan?", "x": "starter new gym routine schedule"}, {"q": "What is a push pull legs split?", "x": ""}, {"q": "How long does a workout need to be?", "x": ""}, {"q": "Should I train when sick?", "x": ""}, {"q": "How do I track progress?", "x": ""}, {"q": "Is too much protein bad?", "x": "excess harmful side effects kidney not good too much high protein danger"}, {"q": "When should I eat protein?", "x": ""}, {"q": "What is the best time to workout?", "x": ""}, {"q": "How do I break a plateau?", "x": "stuck no progress stall"}, {"q": "What is body recomposition?", "x": ""}, {"q": "What is bulking and cutting?", "x": ""}, {"q": "What are macros?", "x": ""}, {"q": "Is intermittent fasting good for weight loss?", "x": ""}, {"q": "How do I increase my pull-ups?", "x": ""}, {"q": "How do I increase my push-ups?", "x": ""}, {"q": "What is HIIT?", "x": ""}, {"q": "What is zone two cardio?", "x": ""}, {"q": "How do I stop muscle cramps?", "x": ""}, {"q": "What is RPE in training?", "x": ""}, {"q": "Should I train to failure?", "x": ""}, {"q": "What is NEAT?", "x": ""}, {"q": "How does alcohol affect fitness?", "x": ""}, {"q": "How do I improve sleep quality?", "x": ""}, {"q": "What should I eat for muscle gain?", "x": "diet food meals bulk"}, {"q": "What should I eat for fat loss?", "x": "diet food meals cut"}, {"q": "How do I build a diet plan?", "x": "meal plan diet chart food routine"}, {"q": "Are resistance bands effective?", "x": ""}, {"q": "How do I train with dumbbells only?", "x": ""}, {"q": "What is ego lifting?", "x": ""}, {"q": "How do I get over gym anxiety?", "x": ""}, {"q": "Can I build muscle as a vegetarian?", "x": "vegetarian vegan plant protein"}, {"q": "How much weight can I lose in a month?", "x": ""}, {"q": "Why do I gain weight after starting gym?", "x": ""}, {"q": "What is metabolism?", "x": ""}, {"q": "Should I do cardio on leg day?", "x": ""}, {"q": "How do I improve grip strength?", "x": ""}, {"q": "What are supersets?", "x": ""}, {"q": "How do I warm up for heavy sets?", "x": ""}];
+
 const EXERCISES=['squat','deadlift','bench press','push-up','push up','pull-up','pull up','barbell row','overhead press','lunge','romanian deadlift','lat pulldown','leg press','bicep curl','tricep pushdown','plank','glute bridge','calf raise','face pull','hip thrust','dumbbell press','goblet squat'];
-function norm(s){return ' '+s.toLowerCase().replace(/[^a-z0-9\s-]/g,' ').replace(/\s+/g,' ')+' '}
+const SYN={reduce:'lose',reducing:'lose',belly:'fat',slim:'lose',lean:'lose',harmful:'bad',danger:'bad',dangerous:'bad',excess:'much',want:'need',wants:'need',intake:'need',amount:'much',daily:'day',gym:'workout',exercise:'workout',training:'workout',food:'eat',foods:'eat',meal:'eat',meals:'eat',diet:'eat',hurt:'pain',hurts:'pain',sore:'soreness',tired:'fatigue',stuck:'plateau',grow:'gain',bigger:'gain',build:'gain',building:'gain',increase:'gain',improve:'better',fix:'better',correct:'form',proper:'form',technique:'form',perform:'form',stamina:'endurance',running:'cardio',run:'cardio',sleeping:'sleep',rest:'recovery',break:'rest',regular:'consistent',skip:'consistent',motivation:'consistent',starter:'beginner',new:'beginner',schedule:'plan',routine:'plan',chart:'plan',vegetarian:'vegetarian',vegan:'vegetarian',plant:'vegetarian',kg:'kilogram',kgs:'kilogram',weight:'weight',grams:'protein',gram:'protein'};
+const STOP=new Set(['how','do','i','what','is','the','a','an','should','can','my','for','to','of','in','on','are','am','me','tell','please','give','if','it','that','this','with','and','or','be','get','got','will','would','there','has','have','does','did','when','why','which','who','whom','into','about','from','at','by','as','so','than','then','them','they','you','your','we','our','us','he','she','his','her','their','its','was','were','been','being','not','no','yes','any','some','more','most','much','many','long','often','good','best','way','ways','thing','things','make','made','use','using','used','take','taking','go','going','come','one','two','first','really','very','just','also','only','over','under','again','once','twice','per','each','every','all','any','both','few','other','same','own','too','s','t','don','now']);
+function stem(w){w=SYN[w]||w;if(w.length>5&&w.endsWith('ing'))w=w.slice(0,-3);else if(w.length>4&&w.endsWith('ed'))w=w.slice(0,-2);else if(w.length>4&&w.endsWith('es'))w=w.slice(0,-2);else if(w.length>3&&w.endsWith('s'))w=w.slice(0,-1);return SYN[w]||w}
+function terms(text){return text.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean).map(w=>w==='ups'?'up':w).map(stem).filter(w=>!STOP.has(w)&&w.length>1)}
+const DOCS=KNOWLEDGE.map(k=>({q:k.q,terms:terms(k.q+' '+k.x)}));
+const DF={};DOCS.forEach(d=>{[...new Set(d.terms)].forEach(t=>DF[t]=(DF[t]||0)+1)});
+const IDF=t=>Math.log((DOCS.length+1)/((DF[t]||0)+1))+1;
+function vec(ts){const v={};ts.forEach(t=>{v[t]=(v[t]||0)+IDF(t)});const n=Math.sqrt(Object.values(v).reduce((s,x)=>s+x*x,0))||1;Object.keys(v).forEach(k=>v[k]/=n);return v}
+const DOCV=DOCS.map(d=>vec(d.terms));
 function matchTopic(raw){
-  const t=norm(raw);
-  for(const ex of EXERCISES){if(t.includes(' '+ex+' ')||t.includes(' '+ex+'s ')){const name=ex.replace('push up','push-up').replace('pull up','pull-up');return{name:'Exercise: '+name,q:'What is the correct form for '+name+'?',exercise:name}}}
-  let best=null,bestScore=0;
-  for(const topic of TOPICS){let score=0;for(const k of topic.keys){if(t.includes(' '+k+' ')||t.includes(k))score+=k.includes(' ')?3:2}if(score>bestScore){bestScore=score;best=topic}}
-  return bestScore>=2?best:null;
+  const t=raw.toLowerCase();
+  if(/\bprotein\b/.test(t)&&/\b(not good|bad|harmful|danger|side effects?|excess|too much|kidney)\b/.test(t))return{name:'Is too much protein bad',q:'Is too much protein bad?',score:1};
+  if(!/\b(increase|more|improve|reps)\b/.test(t)){for(const ex of EXERCISES){if(new RegExp('\\b'+ex.replace('-','[- ]')+'s?\\b').test(t)){const name=ex.replace('push up','push-up').replace('pull up','pull-up');return{name:'Exercise: '+name,q:'What is the correct form for '+name+'?',score:1}}}}
+  const qv=vec(terms(raw));
+  const scored=DOCS.map((d,i)=>{let s=0;for(const k in qv){if(DOCV[i][k])s+=qv[k]*DOCV[i][k]}return{name:d.q.replace(/\?$/,''),q:d.q,score:s}}).sort((a,b)=>b.score-a.score);
+  const best=scored[0];
+  if(!best||best.score<0.22)return{clarify:true,options:scored.slice(0,3)};
+  return best;
 }
 function personalize(raw,topic){
-  const m=raw.match(/(\d+(?:\.\d+)?)\s*kg/i);if(!m||!topic)return'';
+  const m=raw.match(/(\d+(?:\.\d+)?)\s*kg/i);if(!m||!topic||!topic.q)return'';
   const w=parseFloat(m[1]);if(!(w>20&&w<400))return'';
-  if(topic.name==='Protein intake')return 'For '+w+' kg, that is about '+Math.round(w*1.6)+'–'+Math.round(w*2.2)+' grams of protein per day.';
-  if(topic.name==='Daily calories')return 'For '+w+' kg, estimated maintenance is about '+Math.round(w*33)+' calories per day at moderate activity.';
-  if(topic.name==='Water')return 'For '+w+' kg, a practical target is about '+(w*0.035).toFixed(1)+' litres per day, more in heat or long sessions.';
+  if(topic.q.includes('protein do I need'))return 'For '+w+' kg, that is about '+Math.round(w*1.6)+'–'+Math.round(w*2.2)+' grams of protein per day.';
+  if(topic.q.includes('calories do I need'))return 'For '+w+' kg, estimated maintenance is about '+Math.round(w*33)+' calories per day at moderate activity.';
+  if(topic.q.includes('water should I drink'))return 'For '+w+' kg, a practical target is about '+(w*0.035).toFixed(1)+' litres per day, more in heat or long sessions.';
   return'';
 }
 function renderAttn(ctx,attn){
@@ -219,6 +185,7 @@ async function ask(){
   const len=Math.min(300,Math.max(1,parseInt($('len').value)||140));
   const rng=mulberry32(parseInt($('seed').value)||42);
   const topic=matchTopic(q);
+  if(topic&&topic.clarify){bubble.textContent='I want to answer correctly. Did you mean one of these?\n• '+topic.options.map(o=>o.q).join('\n• ')+'\nTry asking with a few more words, for example: "How much protein do I need if I am 78 kg?"';$('status').textContent='Done. Ask another question.';btn.disabled=false;return}
   const promptQ=topic?topic.q:q;
   let ids=encode('Q: '+promptQ+'\nA:');
   let out='';let lastCtx=ids,lastAttn=null;

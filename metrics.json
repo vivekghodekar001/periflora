@@ -1,11 +1,11 @@
 {
-  "corpus_chars": 1829548,
+  "corpus_chars": 2443532,
   "vocab_size": 512,
-  "steps": 2500,
+  "steps": 3000,
   "parameters": 2001536,
-  "val_loss": 0.1113,
-  "val_perplexity": 1.1177,
-  "sample": "Q: How much protein do I need to build muscle?\nA: Aim for about 1.6 to 2.2 grams of protein per kilogram of body weight per day. Spread it across meals, and include a protein source at each meal such as eggs, dairy, chicken, fish, lentils, or tofu.\n\nQ: How can I breathe during lifting?\nA: Brace your core and breathe in before the hard part of a rep, then exhale through the ",
+  "val_loss": 0.124,
+  "val_perplexity": 1.132,
+  "sample": "Q: How much protein do I need to build muscle?\nA: Aim for about 1.6 to 2.2 grams of protein per kilogram of body weight per day. Spread it across meals, and include a protein source at each meal such as eggs, dairy, chicken, fish, lentils, or tofu.\n\nQ: How do I do the pull-up?\nA: The pull-up trains the lats, biceps, and upper back. Hang with straight arms, pull chest to the bar",
   "history": [
     {
       "step": 0,
