@@ -36,20 +36,31 @@ def main() -> None:
     cfg = GPTConfig(vocab_size=tok.vocab_size)
     model = GPT(cfg)
     opt = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=0.01)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=3e-3, total_steps=STEPS + 1, pct_start=0.05)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=3e-3, total_steps=STEPS, pct_start=0.05)
     rng = np.random.default_rng(42)
     start_step = 0
+    history = []
     ckpt = ROOT / "ckpt.pt"
     if ckpt.exists():
         state = torch.load(ckpt, weights_only=False)
         model.load_state_dict(state["model"])
         opt.load_state_dict(state["opt"])
         sched.load_state_dict(state["sched"])
-        start_step = int(state["step"])
+        history = list(state.get("history", []))
+        if "next_step" in state:
+            start_step = int(state["next_step"])
+        else:
+            # Legacy checkpoints stored the completed loop index and were
+            # resumed once from that same index, leaving the scheduler one
+            # step ahead of the model. Continue at the next index and undo
+            # that extra scheduler count.
+            start_step = int(state["step"]) + 1
+            sched._step_count -= 1
+            sched.last_epoch -= 1
+        sched.total_steps = STEPS
         print(f"resumed from checkpoint step {start_step}")
 
-    history = []
-    for step in range(start_step, STEPS + 1):
+    for step in range(start_step, STEPS):
         x, y = get_batch(train_data, BATCH, cfg.block_size, rng)
         _, loss = model(torch.tensor(x), torch.tensor(y))
         opt.zero_grad(set_to_none=True)
@@ -57,15 +68,25 @@ def main() -> None:
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         sched.step()
-        if step % 250 == 0:
+        if step % 250 == 0 or step == STEPS - 1:
             vl = evaluate(model, val_data, cfg, rng, batches=10)
             history.append({"step": step, "train_loss": round(float(loss.item()), 4), "val_loss": round(vl, 4)})
             print(f"step {step} train_loss {float(loss.item()):.4f} val_loss {vl:.4f}")
-            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "step": step}, ckpt)
+            torch.save(
+                {
+                    "model": model.state_dict(),
+                    "opt": opt.state_dict(),
+                    "sched": sched.state_dict(),
+                    "step": step,
+                    "next_step": step + 1,
+                    "history": history,
+                },
+                ckpt,
+            )
 
     val_loss = evaluate(model, val_data, cfg, rng)
     model.eval()
-    prompt = torch.tensor([tok.encode("ROMEO:\n")], dtype=torch.long)
+    prompt = torch.tensor([tok.encode("Q: How much protein do I need to build muscle?\nA:")], dtype=torch.long)
     sample = tok.decode(model.generate(prompt, 180)[0].tolist())
     metrics = {
         "corpus_chars": len(text),
