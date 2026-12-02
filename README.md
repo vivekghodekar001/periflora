@@ -39,7 +39,7 @@ Training writes:
 
 Live demo: https://periflora.vercel.app
 
-A chat-style interface: ask a fitness question or tap a suggested one, and PERIFLORA streams its answer token by token. Generation settings (temperature, top-k, length, seed) are available in a settings panel. After each answer, the attention visualization shows where the last layer's heads looked; a BPE tokenizer explorer and training-curve chart are included. The same seed and settings reproduce the same output.
+A chat-style interface: ask a fitness question or tap a suggested one, and PERIFLORA streams its answer token by token. A topic-identification layer maps natural phrasing (for example "how much protein i want if i am 78 kg") to the closest trained question before generation, shows the matched topic, and adds a personalized calculation when the question includes body weight. Generation settings (temperature, top-k, length, seed) are available in a settings panel. After each answer, the attention visualization shows where the last layer's heads looked; a BPE tokenizer explorer and training-curve chart are included. The same seed and settings reproduce the same output.
 
 Example answers the model gives:
 
