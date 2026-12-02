@@ -1,46 +1,46 @@
 {
-  "corpus_chars": 1115394,
+  "corpus_chars": 1829548,
   "vocab_size": 512,
-  "steps": 1500,
+  "steps": 2500,
   "parameters": 2001536,
-  "val_loss": 2.6203,
-  "val_perplexity": 13.7393,
-  "sample": "ROMEO:\nNay, my lord, my lord, my lord, by the sun,\nAnd we are been purpose of my life.\nO cry of mess the request of my death,\nSo scare to make his bar and heirs to service\nThe prettty of his false of our clozes on\nAblame to the title. What shall I cannot not preturn.\nAy, but I will believe the worst ",
+  "val_loss": 0.1113,
+  "val_perplexity": 1.1177,
+  "sample": "Q: How much protein do I need to build muscle?\nA: Aim for about 1.6 to 2.2 grams of protein per kilogram of body weight per day. Spread it across meals, and include a protein source at each meal such as eggs, dairy, chicken, fish, lentils, or tofu.\n\nQ: How can I breathe during lifting?\nA: Brace your core and breathe in before the hard part of a rep, then exhale through the ",
   "history": [
     {
       "step": 0,
-      "train_loss": 6.2565,
-      "val_loss": 5.8736
+      "train_loss": 6.2635,
+      "val_loss": 5.732
     },
     {
       "step": 250,
-      "train_loss": 3.0514,
-      "val_loss": 3.3441
+      "train_loss": 1.3279,
+      "val_loss": 1.0455
     },
     {
       "step": 500,
-      "train_loss": 2.7655,
-      "val_loss": 3.0695
+      "train_loss": 0.2901,
+      "val_loss": 0.1663
     },
     {
       "step": 750,
-      "train_loss": 2.6015,
-      "val_loss": 2.813
+      "train_loss": 0.1966,
+      "val_loss": 0.1266
     },
     {
       "step": 1000,
-      "train_loss": 2.4391,
-      "val_loss": 2.6989
+      "train_loss": 0.1374,
+      "val_loss": 0.1113
     },
     {
       "step": 1250,
-      "train_loss": 2.387,
-      "val_loss": 2.624
+      "train_loss": 0.1168,
+      "val_loss": 0.104
     },
     {
-      "step": 1500,
-      "train_loss": 2.357,
-      "val_loss": 2.6228
+      "step": 1499,
+      "train_loss": 0.1209,
+      "val_loss": 0.1046
     }
   ]
 }
