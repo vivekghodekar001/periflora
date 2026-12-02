@@ -17,7 +17,7 @@ from apnagpt.data import get_batch
 from apnagpt.model import GPT, GPTConfig
 
 ROOT = Path(__file__).resolve().parents[1]
-STEPS = 300
+STEPS = 500
 BATCH = 32
 
 
@@ -67,7 +67,7 @@ def main() -> None:
     metrics = {
         "corpus_chars": len(text),
         "vocab_size": tok.vocab_size,
-        "steps": 2200 + STEPS,
+        "steps": 2500 + STEPS,
         "parameters": sum(p.numel() for p in model.parameters()),
         "val_loss": round(val_loss, 4),
         "val_perplexity": round(math.exp(val_loss), 4),
@@ -85,7 +85,7 @@ def main() -> None:
         out_state[k] = {"shape": list(arr.shape), "scale": scale, "data": base64.b64encode(q.tobytes()).decode()}
     export = {"config": cfg.__dict__, "vocab": tok.vocab, "merges": [list(m) for m in tok.merges], "quantized": True, "state": out_state, "metrics": metrics}
     (ROOT / "model.json").write_text(json.dumps(export), encoding="utf-8")
-    torch.save({"model": model.state_dict(), "history": history, "step": 2200 + STEPS}, ROOT / "ckpt.pt")
+    torch.save({"model": model.state_dict(), "history": history, "step": 2500 + STEPS}, ROOT / "ckpt.pt")
     print(json.dumps({k: metrics[k] for k in ["parameters", "val_loss", "val_perplexity"]}, indent=2))
     print(sample[:400])
 
